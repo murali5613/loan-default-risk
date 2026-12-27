@@ -1,37 +1,45 @@
 # Loan Default Risk Model
 
-End-to-end credit default risk modeling on **307,511 real Home Credit loan applications** (`8.07%` default rate): comparing Logistic Regression, XGBoost, and a PyTorch tabular neural network, optimizing the approval cut-off from business unit economics, explaining predictions with SHAP, and serving via a validated FastAPI + Docker service.
+End-to-end, **fair-lending compliant** credit default risk modeling on **307,511 real Home Credit loan applications** (`8.07%` default rate): comparing Logistic Regression, XGBoost, and a PyTorch tabular neural network, optimizing the approval cut-off from business unit economics, explaining predictions with SHAP, and serving via a validated FastAPI + Docker service.
+
+> **Fair-lending safeguard:** Protected attribute `CODE_GENDER` is **explicitly excluded** from training features and the API schema (enforced by automated unit tests) to align with the **RBI Fair Practices Code** prohibiting discrimination by sex in lending decisions. Removing it changed XGBoost test ROC-AUC by only `−0.0002` (`0.7696 → 0.7694`).
 
 ![ROC and Precision-Recall Curves](reports/figures/roc_pr_curves.png)
 
-## Key Results (Held-Out Test Set: 61,503 Applications)
+## Key Results (Held-Out Test Set: 61,503 Applications, 52 Features)
 
 | Model | ROC-AUC | PR-AUC | Brier Score | Log Loss |
 | --- | ---: | ---: | ---: | ---: |
-| Logistic Regression (baseline) | 0.7498 | 0.2345 | 0.0683 | 0.2484 |
-| PyTorch Tabular MLP (BatchNorm + Dropout) | 0.7573 | 0.2461 | 0.0679 | 0.2464 |
-| **XGBoost (best, iter 573)** | **0.7696** | **0.2626** | **0.0669** | **0.2422** |
+| Logistic Regression (baseline) | 0.7484 | 0.2327 | 0.0684 | 0.2488 |
+| PyTorch Tabular MLP (BatchNorm + Dropout) | 0.7551 | 0.2428 | 0.0680 | 0.2470 |
+| **XGBoost (best, iter 727)** | **0.7694** | **0.2600** | **0.0670** | **0.2425** |
 
 ## Cost-Sensitive Approval Cut-Off
 
 Using illustrative retail lending unit economics (missed default FN cost = **₹50,000** vs rejected good borrower FP cost = **₹5,000**, a **10:1** cost ratio):
 
-- **Validation-selected optimal threshold:** **`0.09`**
-- **Expected cost / applicant:** **₹2,559** vs **₹3,948** at naive `0.50` cut-off (**35.2% cost reduction**) and **₹4,036** approve-all (**36.6% reduction**)
-- **Approval rate:** **70.8%** | **Default recall:** **66.2%**
+- **Validation-selected optimal threshold:** **`0.095`**
+- **Expected cost / applicant:** **₹2,588** vs **₹3,938** at naive `0.50` cut-off (**34.3% cost reduction**) and **₹4,036** approve-all (**35.9% reduction**)
+- **Approval rate:** **72.7%** | **Default recall:** **63.4%** | **Default precision:** **18.7%**
 
 ![Cost-Sensitive Threshold Curve](reports/figures/cost_threshold_curve.png)
 
 | FN:FP Cost Ratio | Optimal Cut-Off | Approval Rate | Default Recall | Cost / Applicant |
 | --- | ---: | ---: | ---: | ---: |
-| 5:1 | 0.160 | 87.4% | 41.5% | ₹1,646 |
-| **10:1** | **0.090** | **70.8%** | **66.2%** | **₹2,559** |
-| 15:1 | 0.055 | 52.6% | 81.9% | ₹3,136 |
-| 20:1 | 0.050 | 48.7% | 84.4% | ₹3,480 |
+| 5:1 | 0.155 | 86.6% | 43.3% | ₹1,641 |
+| **10:1** | **0.095** | **72.7%** | **63.4%** | **₹2,588** |
+| 15:1 | 0.065 | 59.2% | 77.0% | ₹3,119 |
+| 20:1 | 0.050 | 48.8% | 84.7% | ₹3,449 |
 
 ## Explainability (SHAP)
 
-Top global default drivers from `shap.TreeExplainer`: `EXT_SOURCE_MEAN` (mean |SHAP| `0.423`), `CREDIT_TERM_MONTHS` (`0.156`), `EXT_SOURCE_3` (`0.135`), `CODE_GENDER` (`0.117`), `GOODS_CREDIT_RATIO` (`0.112`).
+Top 5 global default drivers from `shap.TreeExplainer` (zero protected gender features):
+
+1. `EXT_SOURCE_MEAN` (mean \|SHAP\| `0.4269`)
+2. `CREDIT_TERM_MONTHS` (`0.1731`)
+3. `EXT_SOURCE_3` (`0.1270`)
+4. `GOODS_CREDIT_RATIO` (`0.1122`)
+5. `NAME_EDUCATION_TYPE` (`0.0934`)
 
 ![SHAP Summary](reports/figures/shap_summary.png)
 ![SHAP Waterfall](reports/figures/shap_waterfall_sample.png)
