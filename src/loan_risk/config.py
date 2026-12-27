@@ -46,9 +46,10 @@ NUMERIC_BASE_COLS = [
     "OBS_30_CNT_SOCIAL_CIRCLE",
 ]
 
+# Protected attribute CODE_GENDER is intentionally excluded to comply with
+# RBI Fair Practices Code (no lending discrimination on the basis of sex).
 CATEGORICAL_COLS = [
     "NAME_CONTRACT_TYPE",
-    "CODE_GENDER",
     "FLAG_OWN_CAR",
     "FLAG_OWN_REALTY",
     "NAME_INCOME_TYPE",

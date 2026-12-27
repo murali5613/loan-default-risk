@@ -36,7 +36,6 @@ class LoanApplicationRequest(BaseModel):
     FLAG_PHONE: int = Field(default=0, ge=0, le=1)
     FLAG_EMAIL: int = Field(default=0, ge=0, le=1)
     NAME_CONTRACT_TYPE: str = Field(default="Cash loans")
-    CODE_GENDER: str = Field(default="M")
     FLAG_OWN_CAR: str = Field(default="N")
     FLAG_OWN_REALTY: str = Field(default="Y")
     NAME_INCOME_TYPE: str = Field(default="Working")

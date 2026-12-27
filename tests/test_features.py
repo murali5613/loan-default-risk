@@ -29,6 +29,7 @@ def test_days_employed_anomaly_replaced():
 
     selected = select_model_columns(feat)
     assert list(selected.columns) == ALL_NUMERIC_COLS + CATEGORICAL_COLS
+    assert "CODE_GENDER" not in selected.columns
 
 
 def test_zero_income_safe_division():
