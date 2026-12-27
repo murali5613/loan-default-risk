@@ -1,8 +1,8 @@
 # Loan Default Risk Model
 
-End-to-end, **fair-lending compliant** credit default risk modeling on **307,511 real Home Credit loan applications** (`8.07%` default rate): comparing Logistic Regression, XGBoost, and a PyTorch tabular neural network, optimizing the approval cut-off from business unit economics, explaining predictions with SHAP, and serving via a validated FastAPI + Docker service.
+End-to-end credit default risk modeling on **307,511 real Home Credit loan applications** (`8.07%` default rate) that **excludes gender** (`CODE_GENDER`): comparing Logistic Regression, XGBoost, and a PyTorch tabular neural network, optimizing the approval cut-off from business unit economics, auditing residual men-vs-women approval-rate disparity, explaining predictions with SHAP, and serving via a validated FastAPI + Docker service.
 
-> **Fair-lending safeguard:** Protected attribute `CODE_GENDER` is **explicitly excluded** from training features and the API schema (enforced by automated unit tests) to align with the **RBI Fair Practices Code** prohibiting discrimination by sex in lending decisions. Removing it changed XGBoost test ROC-AUC by only `−0.0002` (`0.7696 → 0.7694`).
+> **Protected-attribute exclusion:** `CODE_GENDER` is **explicitly excluded** from training features and the API schema (enforced by automated unit tests) to align with the **RBI Fair Practices Code** prohibiting discrimination by sex. Note that excluding gender alone does not guarantee full legal fair-lending compliance because correlated proxies (e.g. occupation, education, region) remain — see the **Gender Disparity Audit** below. Removing `CODE_GENDER` changed XGBoost test ROC-AUC by only `−0.0002` (`0.7696 → 0.7694`).
 
 ![ROC and Precision-Recall Curves](reports/figures/roc_pr_curves.png)
 
@@ -40,6 +40,18 @@ Top 5 global default drivers from `shap.TreeExplainer` (zero protected gender fe
 3. `EXT_SOURCE_3` (`0.1270`)
 4. `GOODS_CREDIT_RATIO` (`0.1122`)
 5. `NAME_EDUCATION_TYPE` (`0.0934`)
+
+## Gender Disparity Audit (Held-Out Test Set, threshold = `0.095`)
+
+Even with `CODE_GENDER` excluded from training and serving, correlated proxy features still create measurable group differences:
+
+| Group (`n = 61,501`; 2 `XNA` omitted) | Actual Default Rate | Mean Pred Prob | Approval Rate | Default Recall (TPR) | Good-Borrower Rejection (FPR) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Female (`F`, 40,561) | 6.99% | 7.36% | **76.02%** | 58.64% | 21.37% |
+| Male (`M`, 20,940) | 10.17% | 9.34% | **66.28%** | 69.66% | 29.65% |
+
+- **Approval-rate gap (`F − M`):** **9.74 percentage points**
+- **Disparate impact ratio (`M / F`):** **`0.872`** *(above the 0.80 four-fifths rule, but worth monitoring closely because good male borrowers face a higher false-positive rejection rate: `29.65%` vs `21.37%`)*
 
 ![SHAP Summary](reports/figures/shap_summary.png)
 ![SHAP Waterfall](reports/figures/shap_waterfall_sample.png)

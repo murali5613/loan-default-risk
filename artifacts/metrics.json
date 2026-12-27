@@ -159,5 +159,28 @@
       "feature": "REGION_RATING_CLIENT_W_CITY",
       "mean_abs_shap": 0.0451
     }
-  ]
+  ],
+  "gender_disparity_audit": {
+    "threshold": 0.095,
+    "groups": {
+      "F": {
+        "count": 40561,
+        "actual_default_rate_pct": 6.99,
+        "approval_rate_pct": 76.02,
+        "default_recall_tpr_pct": 58.64,
+        "good_borrower_fpr_pct": 21.37,
+        "avg_pred_prob_pct": 7.36
+      },
+      "M": {
+        "count": 20940,
+        "actual_default_rate_pct": 10.17,
+        "approval_rate_pct": 66.28,
+        "default_recall_tpr_pct": 69.66,
+        "good_borrower_fpr_pct": 29.65,
+        "avg_pred_prob_pct": 9.34
+      }
+    },
+    "disparate_impact_ratio_m_over_f": 0.872,
+    "approval_rate_gap_pp_f_minus_m": 9.74
+  }
 }
