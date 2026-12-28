@@ -523,6 +523,25 @@ def main() -> None:
         "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
     }
 
+    # Post-hoc group audit (CODE_GENDER is NEVER a model input — audit only)
+    g_test = df.loc[X_test.index, "CODE_GENDER"].to_numpy()
+    gender_audit: dict[str, dict | float] = {"threshold": opt_t, "groups": {}}
+    for s in ("F", "M"):
+        m = g_test == s
+        rejected = pred_test_opt[m] == 1
+        gender_audit["groups"][s] = {
+            "count": int(m.sum()),
+            "actual_default_rate_pct": round(100.0 * float(y_test[m].mean()), 2),
+            "approval_rate_pct": round(100.0 * float((~rejected).mean()), 2),
+            "default_recall_tpr_pct": round(100.0 * float(rejected[y_test[m] == 1].mean()), 2),
+            "good_borrower_fpr_pct": round(100.0 * float(rejected[y_test[m] == 0].mean()), 2),
+            "avg_pred_prob_pct": round(100.0 * float(xgb_test_prob[m].mean()), 2),
+        }
+    ar_f = gender_audit["groups"]["F"]["approval_rate_pct"]
+    ar_m = gender_audit["groups"]["M"]["approval_rate_pct"]
+    gender_audit["disparate_impact_ratio_m_over_f"] = round(ar_m / max(ar_f, 1e-6), 3)
+    gender_audit["approval_rate_gap_pp_f_minus_m"] = round(ar_f - ar_m, 2)
+
     # SHAP explainability on 3,000-row stratified test sample
     print("\nComputing SHAP values...")
     rng = np.random.default_rng(RANDOM_STATE)
@@ -588,6 +607,7 @@ def main() -> None:
             "sensitivity": sensitivity,
         },
         "top_shap_features": top_features,
+        "gender_disparity_audit": gender_audit,
     }
     (ARTIFACTS_DIR / "metrics.json").write_text(json.dumps(metrics_payload, indent=2))
     print("\nSaved model bundle, metrics.json, and charts successfully!")
